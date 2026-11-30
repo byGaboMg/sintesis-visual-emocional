@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Síntesis Visual Emocional y Generación de Reportes Narrativos · TLN ESCOM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --stage: #120B0E; --stage-2: #1C1216; --ink: #F6ECEE; --ink-soft: #C9B3BA; --guinda: #7E0227; --guinda-glow: #B3123F;
+  --rosa: #F2A3B6; --oro: #F0C048; --verde: #8FD6A6; --line: rgba(246, 236, 238, .14);
+  --f-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: #070405; color: var(--ink); font-family: var(--f-body); overflow: hidden; display: grid; place-items: center; }
+#stage { position: relative; width: min(100vw, 177.778dvh); aspect-ratio: 16 / 9; max-width: 100%; container-type: size; overflow: hidden;
+  background: radial-gradient(60% 70% at 72% 55%, rgba(179, 18, 63, .30), transparent 70%),
+              radial-gradient(40% 50% at 10% 0%, rgba(126, 2, 39, .25), transparent 70%),
+              linear-gradient(160deg, var(--stage-2), var(--stage) 55%); }
+#stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 6cqw 6cqw; mask-image: linear-gradient(to top, rgba(0, 0, 0, .9), transparent 45%); }
+canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+.slide { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 7cqh 0 0 5.5cqw; opacity: 0; transform: translateX(-2cqw);
+  transition: opacity .55s, transform .7s cubic-bezier(.2, .7, .2, 1); }
+.slide.active { opacity: 1; transform: none; pointer-events: auto; }
+.col { width: 40cqw; display: grid; gap: 2.4cqh; }
+.col.ancha { width: 50cqw; }
+.eyebrow { font: 600 1.2cqw/1.2 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--rosa); margin: 0; }
+h1, h2 { font-family: var(--f-display); margin: 0; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: 3.6cqw; }
+h2 { font-size: 3.5cqw; }
+h1 em, h2 em { font-style: normal; color: var(--rosa); }
+.lead { font-size: 1.55cqw; line-height: 1.5; color: var(--ink-soft); margin: 0; max-width: 40cqw; }
+ul.points { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5cqh; }
+ul.points li { font-size: 1.45cqw; line-height: 1.42; padding-left: 2.2cqw; position: relative; color: var(--ink-soft); }
+ul.points li::before { content: ""; position: absolute; left: 0; top: .62em; width: 1.1cqw; height: .22cqw; background: var(--guinda-glow); border-radius: 2px; }
+ul.points b { color: var(--ink); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: .7cqw; }
+.chip { font: 500 1.12cqw/1 var(--f-body); padding: .75cqh .9cqw; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); background: rgba(255, 255, 255, .03); }
+.chip i { display: inline-block; width: .7cqw; height: .7cqw; border-radius: 50%; margin-right: .5cqw; vertical-align: middle; }
+.chip b { color: var(--ink); font-weight: 600; }
+.note { font: 500 1cqw/1.4 var(--f-mono); color: var(--ink-soft); opacity: .8; margin: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5cqh; counter-reset: paso; }
+.steps li { counter-increment: paso; display: grid; grid-template-columns: 4.2cqw 1fr; gap: 1.2cqw; align-items: start; font-size: 1.45cqw; line-height: 1.4; }
+.steps li::before { content: counter(paso); font: 800 2.7cqw/1 var(--f-display); font-stretch: 120%; color: var(--rosa); }
+.steps b { display: block; font-weight: 600; }
+.steps span { color: var(--ink-soft); }
+.formula { font: 600 1.3cqw/1.5 var(--f-mono); background: rgba(126, 2, 39, .28); border: 1px solid rgba(242, 163, 182, .3); border-radius: .9cqw; padding: 1.4cqh 1.3cqw; color: var(--ink); }
+.formula small { display: block; font-weight: 500; color: var(--ink-soft); font-size: 1cqw; margin-top: .6cqh; }
+
+.panel { position: absolute; left: 51cqw; top: 9cqh; width: 43.5cqw; display: grid; gap: 1.6cqh; }
+.panel h3 { margin: 0; font: 600 1.15cqw/1.2 var(--f-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+.caja { border: 1px solid var(--line); border-radius: 1.2cqw; background: rgba(28, 18, 22, .72); padding: 2cqh 1.6cqw; backdrop-filter: blur(6px); }
+.cost-zero { display: flex; align-items: baseline; gap: 1.2cqw; padding: 1.6cqh 1.6cqw; border-radius: 1.2cqw; border: 1px solid rgba(143, 214, 166, .4); background: rgba(79, 163, 107, .12); }
+.cost-zero .num { font: 800 3.6cqw/1 var(--f-display); color: var(--verde); }
+.cost-zero p { margin: 0; font-size: 1.35cqw; line-height: 1.35; }
+.cost-zero p span { display: block; color: var(--ink-soft); font-size: 1.1cqw; }
+.brow { display: grid; grid-template-columns: 1fr auto; gap: .5cqh 1cqw; align-items: baseline; }
+.brow .name { font-size: 1.3cqw; font-weight: 600; }
+.brow .name small { font-weight: 400; color: var(--ink-soft); font-size: .85em; margin-left: .4cqw; }
+.brow .amt { font: 700 1.3cqw var(--f-mono); font-variant-numeric: tabular-nums; }
+.brow .bar { grid-column: 1 / -1; height: .9cqh; min-height: 4px; border-radius: 9px; background: rgba(246, 236, 238, .08); overflow: hidden; }
+.brow .bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--guinda-glow), var(--rosa)); width: 0; transition: width 1s cubic-bezier(.2, .7, .2, 1) .25s; }
+.slide.active .brow .bar i { width: var(--w); }
+
+table.t { border-collapse: collapse; width: 100%; font-size: 1.2cqw; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { padding: 1cqh .8cqw; border-bottom: 1px solid var(--line); text-align: left; }
+table.t th { font: 600 .9cqw var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+table.t td.n { text-align: right; white-space: nowrap; }
+table.t tr.dest td { background: rgba(240, 192, 72, .08); }
+table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 50%; margin-right: .5cqw; vertical-align: middle; }
+.cita { margin: 0; font-size: 1.45cqw; line-height: 1.55; color: var(--ink); border-left: .3cqw solid var(--rosa); padding: .4cqh 0 .4cqh 1.4cqw; }
+.cita.ideal { border-color: rgba(246, 236, 238, .3); color: var(--ink-soft); font-style: italic; }
+.cita mark { background: rgba(240, 192, 72, .18); color: var(--ink); border-radius: 3px; padding: 0 .2cqw; }
+
+.diagram { position: absolute; left: 4cqw; top: 33cqh; width: 92cqw; height: 58cqh; }
+.diagram svg { width: 100%; height: 100%; overflow: visible; }
+.diagram text { font-family: var(--f-body); fill: var(--ink); }
+.diagram .t-title { font-family: var(--f-display); font-weight: 800; font-size: 25px; font-stretch: 112%; }
+.diagram .t-sub { font-size: 15px; fill: var(--ink-soft); }
+.diagram .t-tag { font-family: var(--f-mono); font-size: 12.5px; letter-spacing: .12em; fill: var(--rosa); }
+.diagram .flow { fill: none; stroke: rgba(242, 163, 182, .6); stroke-width: 2.4; stroke-dasharray: 7 9; animation: dash 1.6s linear infinite; }
+.diagram .flow.oro { stroke: var(--oro); }
+@keyframes dash { to { stroke-dashoffset: -32; } }
+.arbol text { font-family: var(--f-mono); font-size: 13px; fill: var(--ink); }
+.arbol .nodo { fill: rgba(126, 2, 39, .35); stroke: rgba(242, 163, 182, .45); }
+.arbol .hoja { font-family: var(--f-body); font-size: 15px; fill: var(--oro); font-weight: 600; }
+.arbol line { stroke: rgba(246, 236, 238, .3); }
+
+/* lienzos animados */
+.lienzo-anim { display: block; width: 100%; border-radius: 1.2cqw; border: 1px solid var(--line); background: #0b0609; }
+.pie { display: flex; justify-content: space-between; gap: 1cqw; font: 500 1cqw var(--f-mono); color: var(--ink-soft); margin-top: .8cqh; }
+.puente { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1cqw; align-items: center; }
+.puente div { border: 1px solid var(--line); border-radius: 1cqw; padding: 1.3cqh 1.1cqw; font-size: 1.2cqw; line-height: 1.4; color: var(--ink-soft); background: rgba(28, 18, 22, .6); }
+.puente div b { display: block; color: var(--ink); font-size: 1.05cqw; font-family: var(--f-mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: .4cqh; }
+.puente div strong { color: var(--ink); font-weight: 600; }
+.puente span { font: 800 2cqw var(--f-display); color: var(--rosa); }
+
+/* diagrama anotado */
+.anotado { position: absolute; left: 4cqw; top: 25cqh; width: 92cqw; aspect-ratio: 1000 / 380; }
+.anotado canvas, .anotado svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.anotado .etq rect { fill: rgba(28, 18, 22, .88); stroke: rgba(242, 163, 182, .35); }
+.anotado .etq .n { font: 800 15px var(--f-display); fill: var(--rosa); }
+.anotado .etq .t { font: 700 13px var(--f-body); fill: var(--ink); }
+.anotado .etq .s { font: 400 10.5px var(--f-body); fill: var(--ink-soft); }
+.anotado .guia { stroke: rgba(246, 236, 238, .55); stroke-width: 1; fill: none; }
+.anotado .ancla { fill: var(--rosa); stroke: #120B0E; stroke-width: 1.5; }
+
+/* teclado de Goertzel */
+.teclado-caja canvas { width: 100%; display: block; }
+.teclado-caja .bajo { font: 700 1.7cqw var(--f-display); font-stretch: 105%; margin-top: 1cqh; }
+.teclado-caja .bajo b { color: #7CE36B; }
+.teclado-caja .bajo span { font: 500 1.2cqw var(--f-body); color: var(--ink-soft); }
+.teclado-caja .ley { font-size: 1.1cqw; color: var(--ink-soft); }
+.teclado-caja .ley i { display: inline-block; width: .9cqw; height: .9cqw; margin: 0 .5cqw 0 1.2cqw; vertical-align: -.1cqw; }
+
+.paletas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.2cqh 1.6cqw; }
+.paleta-fila { display: grid; grid-template-columns: 9cqw 1fr; align-items: center; gap: 1cqw; font: 600 1.2cqw var(--f-body); }
+.paleta-fila .sw { display: grid; grid-template-columns: 2fr 1.3fr 1fr 1fr; height: 4.2cqh; border-radius: .6cqw; overflow: hidden; border: 1px solid var(--line); }
+.paleta-fila small { display: block; font: 500 .9cqw var(--f-mono); color: var(--ink-soft); }
+
+.mapas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; }
+.mapa { display: grid; gap: .6cqh; }
+.mapa canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: .8cqw; background: rgba(20, 12, 16, .8); border: 1px solid var(--line); }
+.mapa .nom { font: 600 1cqw/1.25 var(--f-body); }
+.mapa .tira { height: 1.1cqh; border-radius: 3px; display: flex; overflow: hidden; }
+.mapa .tira i { flex: 1; }
+.mapa small { font: 500 .9cqw var(--f-mono); color: var(--ink-soft); }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; width: 89cqw; }
+.dos h3 { font: 700 1.9cqw var(--f-display); font-stretch: 110%; margin: 0 0 1.4cqh; }
+.refs { width: 88cqw; display: grid; gap: .9cqh; font-size: 1.05cqw; line-height: 1.4; color: var(--ink-soft); }
+.refs p { margin: 0; }
+.refs i { color: var(--ink); }
+.code { font: 600 1.45cqw/1.6 var(--f-mono); background: #0c0709; border: 1px solid var(--line); border-radius: .9cqw; padding: 1.6cqh 1.4cqw; color: var(--verde); }
+.code span { color: var(--ink-soft); font-weight: 500; }
+
+/* intro y portada */
+.slide.intro { padding: 0 8cqw; display: grid; place-content: center; justify-items: center; gap: 4cqh; text-align: center; }
+.intro .titulo-intro { font: 800 4.3cqw/1.08 var(--f-display); font-stretch: 112%; letter-spacing: -.02em; max-width: 84cqw; text-wrap: balance; opacity: 0; transform: scale(.96);
+  transition: opacity 1.1s .15s, transform 1.4s cubic-bezier(.2, .7, .2, 1) .15s; }
+.intro .titulo-intro em { font-style: normal; background: linear-gradient(100deg, #F2A3B6 20%, #F0C048 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.intro .eyebrow { font-size: 1.6cqw; letter-spacing: .28em; opacity: 0; transition: opacity 1s .8s; }
+.intro .hint { position: absolute; left: 0; right: 0; bottom: 11cqh; opacity: 0; transition: opacity 1s 1.6s; }
+.slide.intro.active .titulo-intro { opacity: 1; transform: none; }
+.slide.intro.active .eyebrow, .slide.intro.active .hint { opacity: 1; }
+.slide.intro.active ~ .hud .dots, .slide.intro.active ~ .hud .counter { visibility: hidden; }
+.equipo { display: grid; grid-template-columns: auto auto; gap: 3cqw; font-size: 1.35cqw; color: var(--ink-soft); line-height: 1.55; }
+.equipo b { color: var(--ink); font-weight: 600; display: block; }
+
+.hud { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1.2cqw; padding: 0 2.4cqw 2.6cqh 5.5cqw; }
+.dots { display: flex; gap: .55cqw; flex: 1; flex-wrap: wrap; }
+.dots button { width: 1.6cqw; height: .5cqh; min-height: 3px; border: 0; border-radius: 9px; background: rgba(246, 236, 238, .18); cursor: pointer; padding: 0; transition: width .3s, background .3s; }
+.dots button.on { width: 3.8cqw; background: var(--rosa); }
+.counter { font: 500 1.1cqw var(--f-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.navbtn { width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.navbtn:hover { background: rgba(242, 163, 182, .16); }
+.navbtn svg { width: 45%; height: 45%; }
+.top-right { position: absolute; z-index: 5; top: 2.4cqh; right: 2.4cqw; display: flex; gap: .8cqw; }
+:focus-visible { outline: 2px solid var(--rosa); outline-offset: 3px; }
+.hint { font: 500 .95cqw/1 var(--f-mono); color: var(--ink-soft); opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .slide { transition: opacity .2s; transform: none; } .diagram .flow { animation: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- 0 Intro -->
+  <section class="slide intro active" aria-label="Inicio">
+    <p class="eyebrow">Tecnologías del Lenguaje Natural · ESCOM IPN</p>
+    <div class="titulo-intro">Síntesis Visual Emocional y Generación de Reportes Narrativos a partir de Señales de Audio (.WAV) mediante <em>PLN Algorítmico</em></div>
+    <p class="hint">Presiona → para comenzar</p>
+  </section>
+
+  <!-- 1 Portada -->
+  <section class="slide" aria-label="Portada">
+    <div class="col ancha" style="padding-top:3cqh;width:46cqw">
+      <p class="eyebrow">Presentación final · 30 de noviembre de 2026</p>
+      <h1>Síntesis Visual Emocional y Generación de <em>Reportes Narrativos</em> a partir de Señales de Audio (.WAV) mediante PLN Algorítmico</h1>
+      <div class="equipo">
+        <div>Integrantes<b>Manzano Guadarrama Luis Gabriel</b><b>Martínez Guzmán Evelyn Briseth</b></div>
+        <div>Profesor<b>Horacio Alberto García Salas</b></div>
+      </div>
+      <p class="note">Tecnologías del Lenguaje Natural · Escuela Superior de Cómputo, IPN</p>
+    </div>
+  </section>
+
+  <!-- 2 Qué hace -->
+  <section class="slide" aria-label="Qué hace">
+    <div class="col">
+      <p class="eyebrow">Qué hace el proyecto</p>
+      <h2>Del .wav al color y al texto en <em>cinco pasos</em></h2>
+      <p class="lead">Las herramientas de audio muestran números. Nosotros conectamos la señal con lo que se siente: una imagen que reacciona a la emoción y un reporte que la cuenta en español.</p>
+      <ol class="steps">
+        <li><div><b>Leer el .wav</b><span>bytes del encabezado RIFF → muestras</span></div></li>
+        <li><div><b>Cortar en compases</b><span>autocorrelación + seguimiento de pulsos</span></div></li>
+        <li><div><b>Medir e interpretar</b><span>métricas, Goertzel y emoción de Russell</span></div></li>
+        <li><div><b>Síntesis visual</b><span>color, forma, pulso y partículas</span></div></li>
+        <li><div><b>Reporte narrativo</b><span>generación de lenguaje natural</span></div></li>
+      </ol>
+      <div class="chips">
+        <span class="chip"><i style="background:#8FD6A6"></i><b>Cálculo y PLN</b> Python puro, sin librerías</span>
+        <span class="chip"><i style="background:#8FB4F2"></i><b>Solo para dibujar</b> p5.js · Chart.js</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Goertzel -->
+  <section class="slide" aria-label="Goertzel">
+    <div class="col">
+      <p class="eyebrow">Repaso · medir notas</p>
+      <h2>Goertzel: preguntarle a <em>cada tecla</em></h2>
+      <ul class="points">
+        <li>En vez de calcular miles de frecuencias (Fourier), se pregunta solo por las <b>63 teclas</b> del La0 al Si5: ¿cuánta energía hay justo en tu frecuencia?</li>
+        <li>Cada tecla es <b>un coeficiente de la DFT</b>, calculado con una recurrencia de tres líneas.</li>
+        <li>La <b>nota del bajo</b> es la que más energía junta con sus armónicos ×2, ×3 y ×4.</li>
+      </ul>
+      <div class="formula">s = x + 2·cos(2πf/fs)·s₁ − s₂ → energía = s₁² + s₂² − coef·s₁·s₂</div>
+    </div>
+    <div class="panel" style="top:15cqh">
+      <div class="caja teclado-caja">
+        <h3 id="g-titulo">Goertzel · energía de cada tecla</h3>
+        <canvas id="g-teclado" width="900" height="300" style="margin-top:1.4cqh"></canvas>
+        <div class="pie"><span>La0 (27.5 Hz)</span><span>63 teclas</span><span>Si5 (988 Hz)</span></div>
+        <div class="bajo">Nota del bajo: <b id="g-nota"></b> <span id="g-hz"></span></div>
+        <div class="ley"><i style="background:#7CE36B;margin-left:0"></i>fundamental<i style="background:#E2A23B"></i>armónicos ×2, ×3, ×4 que la confirman</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Compases -->
+  <section class="slide" aria-label="Seguimiento de pulsos">
+    <div class="col">
+      <p class="eyebrow">Cortar en compases · nuevo</p>
+      <h2>El rubato ya no <em>descuadra</em> los compases</h2>
+      <p class="lead">En el avance, con un compás de duración fija, el error se acumulaba: en el No. 15 el último corte quedaba 12 s antes del final.</p>
+      <ul class="points">
+        <li><b>Seguimiento de pulsos por programación dinámica</b> (Ellis, 2007): cada pulso se busca entre 0.5 y 2 periodos después del anterior.</li>
+        <li>Si la partitura da el número de compases, se <b>reparte la curva de tempo del pianista</b> en ese número exacto de pulsos.</li>
+      </ul>
+      <div class="formula">P(t) = ataque(t) + máx<sub>p</sub> [ P(p) − α·log²((t−p)/τ) ]</div>
+    </div>
+    <div class="panel" style="top:16cqh">
+      <h3>Compases detectados</h3>
+      <table class="t" id="t-compases"></table>
+      <p class="note">«Rejilla fija» = método del avance. La alineación sigue al intérprete cuando acelera o frena.</p>
+    </div>
+  </section>
+
+  <!-- 5 Emoción -->
+  <section class="slide" aria-label="Emoción">
+    <div class="col">
+      <p class="eyebrow">Interpretar · modelo de Russell</p>
+      <h2>Valencia, activación y <em>ocho estados</em></h2>
+      <ul class="points">
+        <li><b>Activación</b> = 60 % volumen en dB + 40 % ataques por segundo.</li>
+        <li><b>Valencia</b> = 50 % modo del acorde + 30 % brillo + <b>20 % contexto tonal</b>: un acorde mayor dentro de una obra en menor ya no la vuelve alegre.</li>
+        <li>Se suaviza con 3 compases y se agrupa en <b>8 categorías</b> según cuadrante e intensidad.</li>
+        <li><b>Secciones</b> por programación dinámica: minimiza la varianza interna más un costo por sección.</li>
+      </ul>
+    </div>
+    <div class="panel" style="top:14cqh">
+      <div class="caja"><canvas id="c-circulo" width="700" height="520" style="width:100%"></canvas></div>
+      <div class="chips" id="chips-cat"></div>
+    </div>
+  </section>
+
+  <!-- 6 Ferrofluido -->
+  <section class="slide" aria-label="Inspiración: ferrofluido">
+    <div class="col">
+      <p class="eyebrow">Interpretación visual · inspiración 1</p>
+      <h2>Bocinas de <em>ferrofluido</em></h2>
+      <p class="lead">Un líquido con partículas de hierro sobre el imán de una bocina. La corriente de la música mueve el campo magnético y, cuando pasa un umbral, el líquido se levanta en <strong style="color:var(--ink)">picos</strong> (inestabilidad de Rosensweig).</p>
+      <ul class="points">
+        <li>Más <b>volumen y graves</b> → picos más altos y afilados.</li>
+        <li>En silencio, el líquido vuelve a ser una <b>gota redonda</b>.</li>
+        <li>Es una traducción física y directa: el sonido <b>se ve</b> sin pantalla.</li>
+      </ul>
+      <div class="puente">
+        <div><b>Ferrofluido</b>energía del bajo → altura de los picos</div><span>→</span>
+        <div><b>Nuestro visual</b>activación y tensión → <strong>puntas</strong> y latido de la forma</div>
+      </div>
+    </div>
+    <div class="panel" style="top:12cqh">
+      <canvas id="c-ferro" class="lienzo-anim" width="900" height="620"></canvas>
+      <div class="pie"><span>señal (graves)</span><span id="ferro-estado">campo magnético</span></div>
+    </div>
+  </section>
+
+  <!-- 7 Semillas -->
+  <section class="slide" aria-label="Inspiración: semillas y ondas">
+    <div class="col">
+      <p class="eyebrow">Interpretación visual · inspiración 2</p>
+      <h2>Semillas que <em>dibujan</em> el sonido</h2>
+      <p class="lead">Si se esparcen semillas o arena sobre una placa o una membrana que vibra, saltan de donde se mueve y se juntan donde queda quieta: las <strong style="color:var(--ink)">líneas nodales</strong>. Cada frecuencia dibuja su propia figura (Chladni, 1787; la «cimática» de Jenny, 1967).</p>
+      <ul class="points">
+        <li>Frecuencia más aguda → figura con <b>más divisiones</b>.</li>
+        <li>Las partículas no se mueven al azar: obedecen a la <b>onda</b>.</li>
+      </ul>
+      <div class="puente">
+        <div><b>Cimática</b>la frecuencia ordena a las semillas</div><span>→</span>
+        <div><b>Nuestro visual</b>cada ataque lanza <strong>partículas</strong>; el anillo muestra qué notas suenan</div>
+      </div>
+    </div>
+    <div class="panel" style="top:10cqh;width:38cqw;left:54cqw">
+      <canvas id="c-chladni" class="lienzo-anim" width="700" height="700"></canvas>
+      <div class="pie"><span id="chladni-modo">modo</span><span>semillas: 2 600 partículas</span></div>
+    </div>
+  </section>
+
+  <!-- 8 Diagrama anotado -->
+  <section class="slide" aria-label="Síntesis visual: partes">
+    <div class="col" style="width:88cqw;gap:1.4cqh">
+      <p class="eyebrow">Síntesis visual emocional</p>
+      <h2>Cada parte del dibujo <em>significa algo</em></h2>
+      <p class="lead" style="max-width:80cqw">Python decide estos parámetros en cada compás; p5.js solo los anima, sincronizados con el audio.</p>
+    </div>
+    <div class="anotado" id="anotado">
+      <canvas id="c-anotado" width="2000" height="760"></canvas>
+      <svg viewBox="0 0 1000 380" id="svg-anotado" aria-hidden="true"></svg>
+    </div>
+  </section>
+
+  <!-- 9 Color -->
+  <section class="slide" aria-label="Síntesis visual: color">
+    <div class="col">
+      <p class="eyebrow">Síntesis visual emocional · color</p>
+      <h2>La emoción elige la <em>paleta</em></h2>
+      <ul class="points">
+        <li><b>Matiz</b>: sale del ángulo en el círculo de Russell.</li>
+        <li><b>Saturación</b> sube con la energía y el <b>brillo</b> con la valencia: fríos y apagados para lo triste, cálidos y saturados para lo enérgico.</li>
+        <li><b>Armonía</b>: valencia positiva = colores análogos (+30°); tensión = choque casi complementario (+150°).</li>
+        <li>El <b>acento</b> es el color de la nota del bajo (círculo cromático del avance).</li>
+      </ul>
+    </div>
+    <div class="panel" style="top:12cqh">
+      <h3>Paleta calculada para cada estado</h3>
+      <div class="paletas" id="paletas"></div>
+      <p class="note">primario · secundario · fondo · luz — mismas fórmulas que motor/sintesis.py</p>
+    </div>
+  </section>
+
+  <!-- 10 NLG arquitectura -->
+  <section class="slide" aria-label="Arquitectura NLG">
+    <div class="col ancha">
+      <p class="eyebrow">Reporte narrativo · arquitectura</p>
+      <h2>Un generador de lenguaje <em>en cuatro etapas</em></h2>
+      <p class="lead" style="max-width:60cqw">Tubería clásica de Reiter y Dale (2000), programada a mano. Sin plantillas rígidas: cada oración se arma como un árbol sintáctico.</p>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 1200 420" aria-hidden="true">
+        <path class="flow" d="M245 150 H315"/><path class="flow" d="M545 150 H615"/><path class="flow" d="M845 150 H915"/>
+        <path class="flow oro" d="M1030 230 C1030 330 140 330 140 230"/>
+        <g transform="translate(20 70)"><rect width="225" height="160" rx="16" fill="rgba(126,2,39,.35)" stroke="rgba(242,163,182,.5)"/>
+          <text x="20" y="34" class="t-tag">1 · PLANIFICADOR</text><text x="20" y="70" class="t-title">Qué contar</text>
+          <text x="20" y="100" class="t-sub">eventos, relaciones</text><text x="20" y="122" class="t-sub">entre secciones y</text><text x="20" y="144" class="t-sub">plan del documento</text></g>
+        <g transform="translate(320 70)"><rect width="225" height="160" rx="16" fill="rgba(126,2,39,.35)" stroke="rgba(242,163,182,.5)"/>
+          <text x="20" y="34" class="t-tag">2 · MICROPLANIFICACIÓN</text><text x="20" y="70" class="t-title">Con qué palabras</text>
+          <text x="20" y="100" class="t-sub">léxico por intensidad,</text><text x="20" y="122" class="t-sub">sinónimos sin repetir,</text><text x="20" y="144" class="t-sub">expresiones referenciales</text></g>
+        <g transform="translate(620 70)"><rect width="225" height="160" rx="16" fill="rgba(126,2,39,.35)" stroke="rgba(242,163,182,.5)"/>
+          <text x="20" y="34" class="t-tag">3 · REALIZADOR</text><text x="20" y="70" class="t-title">Cómo se escribe</text>
+          <text x="20" y="100" class="t-sub">árboles SN · SV · SP,</text><text x="20" y="122" class="t-sub">concordancia, conjugación</text><text x="20" y="144" class="t-sub">y contracciones</text></g>
+        <g transform="translate(920 70)"><rect width="225" height="160" rx="16" fill="rgba(240,192,72,.14)" stroke="rgba(240,192,72,.6)"/>
+          <text x="20" y="34" class="t-tag" style="fill:#F0C048">4 · VALIDADOR</text><text x="20" y="70" class="t-title">¿Está bien?</text>
+          <text x="20" y="100" class="t-sub">revisa cada sintagma,</text><text x="20" y="122" class="t-sub">cohesión y repeticiones;</text><text x="20" y="144" class="t-sub">mide la legibilidad</text></g>
+        <text x="585" y="355" class="t-sub" text-anchor="middle">cada oración guarda su instante (t₀, t₁): el reporte se ilumina mientras suena la música</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 11 Planificación -->
+  <section class="slide" aria-label="Planificación del discurso">
+    <div class="col">
+      <p class="eyebrow">Etapa 1 · planificación del discurso</p>
+      <h2>Decidir <em>qué contar</em> y en qué orden</h2>
+      <ul class="points">
+        <li><b>Eventos</b>: clímax, irrupción (+6 dB), repliegue (−7 dB), nota pedal (un bajo en ≥ 50 % de la sección) y cambio de modo.</li>
+        <li><b>Relación</b> entre secciones: intensificación, relajación, contraste, iluminación, oscurecimiento o continuidad. Cada una elige su conector («Poco a poco», «Sin embargo», «Repentinamente»…).</li>
+        <li><b>Forma del recorrido</b>: arco, valle, ascendente, descendente, ondulante o estable.</li>
+      </ul>
+    </div>
+    <div class="panel" style="top:12cqh">
+      <h3>Plan real · Preludio No. 15 «Gota de lluvia»</h3>
+      <div class="caja" id="plan-gota" style="display:grid;gap:1.2cqh;font-size:1.2cqw"></div>
+      <p class="note">Si un evento cae justo en el cambio de sección, se agrega a la transición en lugar de contarse dos veces.</p>
+    </div>
+  </section>
+
+  <!-- 12 Realizador -->
+  <section class="slide" aria-label="Realizador gramatical">
+    <div class="col">
+      <p class="eyebrow">Etapas 2 y 3 · léxico y gramática</p>
+      <h2>Árboles que <em>concuerdan</em> solos</h2>
+      <ul class="points">
+        <li><b>Lexicón afectivo</b>: 8 estados × sustantivos y adjetivos con grado 1–3 («nostálgico» → «melancólico» → «lúgubre»), adverbios de intensidad y verbos de cambio.</li>
+        <li><b>Morfología propia</b>: género y número, plurales con tilde, artículos, gerundio con enclítico, irregulares y silabeo.</li>
+      </ul>
+      <div class="chips">
+        <span class="chip"><b>el</b> arpa · <b>el</b> aura</span><span class="chip">de + el → <b>del</b></span><span class="chip">recogido <b>e</b> intenso</span>
+        <span class="chip">compás → <b>compases</b></span><span class="chip">transformar → <b>transformándose</b></span><span class="chip">situar → se <b>sitúa</b></span>
+        <span class="chip"><b>veintiún</b> compases</span><span class="chip"><b>Vista</b> la pieza / <b>Visto</b> el discurso</span>
+      </div>
+    </div>
+    <div class="panel" style="top:10cqh">
+      <div class="caja">
+        <svg class="arbol" viewBox="0 0 640 330" style="width:100%">
+          <line x1="320" y1="34" x2="110" y2="96"/><line x1="320" y1="34" x2="320" y2="96"/><line x1="320" y1="34" x2="530" y2="96"/>
+          <line x1="320" y1="120" x2="250" y2="180"/><line x1="320" y1="120" x2="420" y2="180"/>
+          <line x1="420" y1="204" x2="360" y2="262"/><line x1="420" y1="204" x2="490" y2="262"/>
+          <rect class="nodo" x="270" y="12" width="100" height="28" rx="6"/><text x="320" y="31" text-anchor="middle">Oración</text>
+          <rect class="nodo" x="60" y="96" width="100" height="28" rx="6"/><text x="110" y="115" text-anchor="middle">SN sujeto</text>
+          <rect class="nodo" x="285" y="96" width="70" height="28" rx="6"/><text x="320" y="115" text-anchor="middle">SV</text>
+          <rect class="nodo" x="470" y="96" width="120" height="28" rx="6"/><text x="530" y="115" text-anchor="middle">gerundio</text>
+          <text x="110" y="150" text-anchor="middle" class="hoja">la pieza</text>
+          <rect class="nodo" x="205" y="180" width="90" height="28" rx="6"/><text x="250" y="199" text-anchor="middle">V pron.</text>
+          <rect class="nodo" x="385" y="180" width="70" height="28" rx="6"/><text x="420" y="199" text-anchor="middle">SP</text>
+          <text x="250" y="236" text-anchor="middle" class="hoja">se calma</text>
+          <text x="360" y="288" text-anchor="middle" class="hoja">hacia</text>
+          <text x="490" y="288" text-anchor="middle" class="hoja">la quietud</text>
+          <text x="530" y="150" text-anchor="middle" class="hoja">dejando…</text>
+          <text x="20" y="322" style="font-size:12px;fill:#C9B3BA">SN(«quietud», def) → género f del lexicón → «la quietud»</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 Ideal vs real -->
+  <section class="slide" aria-label="Propuesta contra salida real">
+    <div class="col" style="width:88cqw">
+      <p class="eyebrow">Lo que prometimos · lo que genera</p>
+      <h2>La salida ideal de la propuesta <em>ya es real</em></h2>
+    </div>
+    <div style="position:absolute;left:5.5cqw;top:30cqh;width:86cqw;display:grid;gap:3.2cqh">
+      <div><p class="note" style="margin-bottom:1cqh">SALIDA NLG IDEAL · documento de la propuesta</p>
+        <p class="cita ideal">«Repentinamente, la pieza interrumpe su pasaje de serenidad con una irrupción de alta energía y frecuencias agudas, transformando el ambiente sereno en una atmósfera de marcada agitación y tensión dramática.»</p></div>
+      <div><p class="note" style="margin-bottom:1cqh" id="real-titulo">SALIDA REAL</p>
+        <p class="cita" id="real-texto"></p></div>
+      <div><p class="note" style="margin-bottom:1cqh">OTRA PIEZA, OTRO MARCO SINTÁCTICO · Preludio No. 15</p>
+        <p class="cita" id="real-texto-2"></p></div>
+    </div>
+  </section>
+
+  <!-- 14 Validación -->
+  <section class="slide" aria-label="Validación del texto">
+    <div class="col">
+      <p class="eyebrow">Etapa 4 · validación</p>
+      <h2>Un texto que se <em>revisa a sí mismo</em></h2>
+      <ul class="points">
+        <li>Cada sintagma nominal deja un registro; el validador lo compara contra el <b>género del lexicón</b> y la flexión esperada.</li>
+        <li>Corrige contracciones, y→e, o→u, mayúsculas y puntuación; avisa de <b>palabras repetidas</b> en oraciones vecinas.</li>
+        <li>Mide la <b>legibilidad de Fernández-Huerta</b> con un silabeo propio y la <b>riqueza léxica (TTR)</b>.</li>
+      </ul>
+    </div>
+    <div class="panel" style="top:10cqh">
+      <div class="cost-zero"><span class="num" id="v-err">0</span><p>errores de concordancia<span id="v-sint"></span></p></div>
+      <h3>Legibilidad por pieza (Fernández-Huerta)</h3>
+      <div id="v-barras" style="display:grid;gap:1.1cqh"></div>
+      <p class="note">60–70 normal · 70–80 bastante fácil · 80–90 fácil.</p>
+    </div>
+  </section>
+
+  <!-- 15 Resultados -->
+  <section class="slide" aria-label="Resultados">
+    <div class="col" style="width:88cqw">
+      <p class="eyebrow">Resultados reales · 6 piezas</p>
+      <h2>Seis obras, <em>seis caracteres</em> distintos</h2>
+    </div>
+    <div style="position:absolute;left:5.5cqw;top:27cqh;width:89cqw">
+      <table class="t" id="t-resultados"></table>
+      <p class="note" style="margin-top:1.6cqh">La tonalidad por perfiles a veces elige la dominante (La♭ en vez de Re♭): el reporte lo aclara («aunque la partitura indica…»).</p>
+    </div>
+  </section>
+
+  <!-- 16 Mapas -->
+  <section class="slide" aria-label="Mapas de Russell">
+    <div class="col" style="width:30cqw">
+      <p class="eyebrow">Resultados visuales</p>
+      <h2>Cada pieza deja una <em>huella</em> en el mapa</h2>
+      <p class="lead" style="max-width:30cqw">Un punto por compás, con el color que le asignó el motor visual. Abajo, la paleta del bajo compás por compás.</p>
+    </div>
+    <div class="mapas" id="mapas" style="position:absolute;left:39cqw;top:7cqh;width:56cqw"></div>
+  </section>
+
+  <!-- 17 Demo -->
+  <section class="slide" aria-label="Demostración">
+    <div class="col">
+      <p class="eyebrow">Demostración</p>
+      <h2>La música <em>se ve y se cuenta</em> en una sola pantalla</h2>
+      <div class="code"><span>$</span> cd analizador_emocional<br><span>$</span> python app.py<br><span># abre http://localhost:8000</span></div>
+      <ul class="points">
+        <li>La <b>tira de compases</b> avanza con la música; el teclado de Goertzel muestra el bajo de cada compás.</li>
+        <li>El <b>subtítulo</b> es la oración del reporte que describe ese instante.</li>
+        <li>Acepta cualquier .wav PCM de 8 a 32 bits; los datos de la partitura son <b>opcionales</b>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 18 Conclusiones -->
+  <section class="slide" aria-label="Conclusiones">
+    <div class="col" style="width:88cqw;gap:1.6cqh">
+      <p class="eyebrow">Conclusiones</p>
+      <h2>Lo que logramos y <em>lo que falta</em></h2>
+    </div>
+    <div class="dos" style="position:absolute;left:5.5cqw;top:28cqh">
+      <div><h3 style="color:var(--oro)">Logrado</h3>
+        <ul class="points">
+          <li>Tubería completa <b>.wav → emoción → imagen → texto</b> sin librerías de cálculo ni de PLN.</li>
+          <li>Compases alineados a la partitura pese al rubato (89 / 89 en el No. 15).</li>
+          <li>Reportes de unas 370 palabras con <b>0 errores de concordancia</b> en 228 sintagmas.</li>
+          <li>Visual y texto <b>sincronizados</b> con el audio, en 1–9 s de cálculo por pieza.</li>
+        </ul></div>
+      <div><h3 style="color:#8FB4F2">Límites y trabajo futuro</h3>
+        <ul class="points">
+          <li>La emoción son <b>reglas fijas</b>, no un modelo entrenado con oyentes.</li>
+          <li>Los ataques por energía <b>subestiman</b> pasajes ligados con pedal.</li>
+          <li>La tonalidad por perfiles confunde a veces con la <b>dominante</b>.</li>
+          <li>Entrada de <b>micrófono en tiempo real</b> y un lexicón de metáforas más amplio.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- 19 Referencias -->
+  <section class="slide" aria-label="Referencias">
+    <div class="col" style="width:88cqw;gap:1.6cqh">
+      <p class="eyebrow">Referencias</p>
+      <h2 style="font-size:3cqw">Fuentes y estudios citados</h2>
+    </div>
+    <div class="refs" style="position:absolute;left:5.5cqw;top:21cqh">
+      <p>Chladni, E. F. F. (1787). <i>Entdeckungen über die Theorie des Klanges</i>. Weidmanns Erben und Reich.</p>
+      <p>Eldüendesüarez. (s. f.). <i>Grabaciones de Chopin (Piano Performance by eldüendesüarez)</i> [Audio, CC BY-SA 4.0]. Wikimedia Commons.</p>
+      <p>Ellis, D. P. W. (2007). Beat tracking by dynamic programming. <i>Journal of New Music Research, 36</i>(1), 51–60. https://doi.org/10.1080/09298210701653344</p>
+      <p>Fernández Huerta, J. (1959). Medidas sencillas de lecturabilidad. <i>Consigna, 214</i>, 29–32.</p>
+      <p>Goertzel, G. (1958). An algorithm for the evaluation of finite trigonometric series. <i>The American Mathematical Monthly, 65</i>(1), 34–35. https://doi.org/10.2307/2310304</p>
+      <p>Jenny, H. (1967). <i>Kymatik: Wellen und Schwingungen mit ihrer Struktur und Dynamik</i>. Basilius Presse.</p>
+      <p>Kodama, S. (2008). Dynamic ferrofluid sculpture: Organic shape-changing art forms. <i>Communications of the ACM, 51</i>(6), 79–81. https://doi.org/10.1145/1349026.1349042</p>
+      <p>Krumhansl, C. L. (1990). <i>Cognitive foundations of musical pitch</i>. Oxford University Press.</p>
+      <p>Reiter, E., y Dale, R. (2000). <i>Building natural language generation systems</i>. Cambridge University Press.</p>
+      <p>Rosensweig, R. E. (1985). <i>Ferrohydrodynamics</i>. Cambridge University Press.</p>
+      <p>Russell, J. A. (1980). A circumplex model of affect. <i>Journal of Personality and Social Psychology, 39</i>(6), 1161–1178. https://doi.org/10.1037/h0077714</p>
+    </div>
+  </section>
+
+  <div class="hud">
+    <div class="dots" id="dots" role="tablist"></div>
+    <span class="counter" id="counter">1 / 20</span>
+    <button class="navbtn" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button class="navbtn" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+  <div class="top-right"><button class="navbtn" id="fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+</div>
+
+<script src="datos.js"></script>
+<script src="imagenes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  const D = window.DATOS || [];
+  const porId = Object.fromEntries(D.map((d) => [d.id, d]));
+  const CAT = { euforia: ["Euforia", "#F0A04B"], alegria: ["Alegría", "#E8CF5A"], serenidad: ["Serenidad", "#5CC6A8"],
+    contemplacion: ["Contemplación", "#A99CC9"], melancolia: ["Melancolía", "#7084C4"], desolacion: ["Desolación", "#4A5FA8"],
+    tension: ["Tensión", "#E0574F"], angustia: ["Angustia", "#C2306A"] };
+  const CORTO = { preludio_04: "Preludio No. 4", preludio_15: "Preludio No. 15 «Gota de lluvia»", estudio_op10_12: "Estudio Op. 10 No. 12 «Revolucionario»",
+    nocturno_op09_02: "Nocturno Op. 9 No. 2", vals_op64_01: "Vals Op. 64 No. 1 «Minuto»", fantasia_impromptu: "Fantasía-Impromptu Op. 66" };
+  const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+  let slides = [];
+  const activa = (i) => slides[i] && slides[i].classList.contains("active");
+
+  // ---------------------------------------------------------------- color: mismas fórmulas que motor/sintesis.py
+  const ANCLAS = [[0, 52], [45, 32], [90, 8], [135, 345], [180, 268], [225, 228], [270, 205], [315, 168], [360, 52]];
+  const matiz = (ang) => { for (let i = 0; i < ANCLAS.length - 1; i++) { const [a0, h0] = ANCLAS[i], [a1, h1] = ANCLAS[i + 1];
+    if (ang >= a0 && ang <= a1) { const d = ((h1 - h0 + 540) % 360) - 180; return (h0 + d * (ang - a0) / (a1 - a0) + 360) % 360; } } return 52; };
+  const hsv = (h, s, v) => { h = ((h % 360) + 360) % 360; const C = v * s, X = C * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - C;
+    const [r, g, b] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(h / 60) % 6];
+    return `rgb(${Math.round((r + m) * 255)},${Math.round((g + m) * 255)},${Math.round((b + m) * 255)})`; };
+  const alfa = (rgb, a) => rgb.replace("rgb(", "rgba(").replace(")", `,${a})`);
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  function paleta(v, a) {
+    const e = (a + 1) / 2, ag = (v + 1) / 2, ang = (Math.atan2(a, v) * 180 / Math.PI + 360) % 360, h = matiz(ang);
+    const s = lim(.28 + .62 * e - .18 * (1 - ag), .12, .95), b = lim(.52 + .3 * ag + .12 * e, .35, 1);
+    return { primario: hsv(h, s, b), secundario: hsv(h + 30 + 120 * (1 - ag) * e, s * .85, b * .9), fondo: hsv(h, s * .55, .07 + .07 * ag), luz: hsv(h, s * .35, .97) };
+  }
+
+  // ---------------------------------------------------------------- contenido con datos reales
+  document.getElementById("t-compases").innerHTML = `<tr><th>Pieza</th><th class="n">Partitura</th><th class="n">Rejilla fija</th><th class="n">Programación dinámica</th></tr>` +
+    ["preludio_04", "preludio_15", "estudio_op10_12", "nocturno_op09_02"].filter((i) => porId[i]).map((i) => { const d = porId[i];
+      return `<tr class="${i === "preludio_15" ? "dest" : ""}"><td>${CORTO[i]}</td><td class="n">${d.partitura}</td><td class="n">${d.rejilla}</td><td class="n"><b>${d.compases}</b></td></tr>`; }).join("");
+  document.getElementById("chips-cat").innerHTML = Object.values(CAT).map(([n, c]) => `<span class="chip"><i style="background:${c}"></i>${n}</span>`).join("");
+
+  const PUNTOS_CAT = { euforia: [.55, .6], alegria: [.6, .15], serenidad: [.55, -.5], contemplacion: [.05, -.05], melancolia: [-.35, -.3], desolacion: [-.55, -.6], tension: [-.3, .35], angustia: [-.6, .6] };
+  document.getElementById("paletas").innerHTML = Object.entries(PUNTOS_CAT).map(([k, [v, a]]) => { const p = paleta(v, a);
+    return `<div class="paleta-fila"><span>${CAT[k][0]}<small>V ${v >= 0 ? "+" : ""}${v} · A ${a >= 0 ? "+" : ""}${a}</small></span><div class="sw">
+      <i style="background:${p.primario}"></i><i style="background:${p.secundario}"></i><i style="background:${p.fondo}"></i><i style="background:${p.luz}"></i></div></div>`; }).join("");
+
+  const gota = porId.preludio_15;
+  if (gota) {
+    const filas = [["Apertura", ["ficha", "apertura", "repliegue (c. 6)"]], ["Desarrollo", ["transición: irrupción", "pedal La♭ (68 %)", "irrupción (c. 68)"]],
+      ["Clímax", ["clímax (c. 43, 2:01)"]], ["Cierre", ["cierre de sección", "pedal La♭", "final"]], ["Síntesis", ["forma: ondulante", "recorrido", "cifras", "interpretación", "imagen"]]];
+    document.getElementById("plan-gota").innerHTML = filas.map(([t, l]) => `<div><span class="note">${t.toUpperCase()}</span><br>${l.map((x) =>
+      `<span class="chip" style="display:inline-block;margin:.3cqh .3cqw 0 0">${x}</span>`).join("")}</div>`).join("");
+    const f2 = gota.parrafos.desarrollo.split(/(?<=\.)\s/).find((s) => s.includes("pedal"));
+    document.getElementById("real-texto-2").textContent = "«" + f2 + "»";
+  }
+  const p4 = porId.preludio_04;
+  if (p4) {
+    document.getElementById("real-titulo").textContent = "SALIDA REAL · Preludio No. 4 en Mi menor (generada por el programa)";
+    const frase = p4.parrafos.desarrollo.split(/(?<=\.)\s/)[0];
+    document.getElementById("real-texto").innerHTML = "«" + frase.replace(/(Repentinamente|interrumpe su pasaje de|irrupción de alta energía|transformando el ambiente|atmósfera de)/g, "<mark>$1</mark>") + "»";
+  }
+
+  const totalS = D.reduce((a, d) => a + d.sintagmas, 0), totalE = D.reduce((a, d) => a + d.errores, 0);
+  document.getElementById("v-err").textContent = totalE;
+  document.getElementById("v-sint").textContent = `en ${totalS} sintagmas revisados · ${D.reduce((a, d) => a + d.palabras, 0).toLocaleString("es-MX")} palabras generadas en ${D.length} piezas`;
+  document.getElementById("v-barras").innerHTML = D.map((d) => `<div class="brow"><span class="name">${CORTO[d.id]} <small>TTR ${d.ttr}</small></span>
+    <span class="amt">${d.huerta}</span><span class="bar"><i style="--w:${d.huerta}%"></i></span></div>`).join("");
+  document.getElementById("t-resultados").innerHTML = `<tr><th>Pieza</th><th class="n">Duración</th><th class="n">Tempo</th><th class="n">Compases</th>
+    <th>Tonalidad estimada</th><th>Estado predominante</th><th class="n">Valencia negativa</th><th>Recorrido</th><th class="n">Cálculo</th></tr>` +
+    D.map((d) => `<tr><td>${CORTO[d.id]}</td><td class="n">${reloj(d.duracion)}</td><td class="n">${Math.round(d.bpm)} BPM</td><td class="n">${d.compases}</td>
+      <td>${d.tonalidad}</td><td><i style="background:${CAT[d.cat][1]}"></i>${d.categoria} <span style="color:var(--ink-soft)">${Math.round(100 * d.prop_cat)} %</span></td>
+      <td class="n">${Math.round(100 * d.negativos)} %</td><td>${d.arco}</td><td class="n">${d.tiempo_total} s</td></tr>`).join("");
+
+  document.getElementById("mapas").innerHTML = D.map((d) => `<div class="mapa"><canvas data-id="${d.id}" width="400" height="300"></canvas>
+    <span class="nom">${CORTO[d.id]}</span><div class="tira">${d.paleta.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+    <small>${d.categoria} · ${Math.round(100 * d.negativos)} % valencia negativa</small></div>`).join("");
+  document.querySelectorAll(".mapa canvas").forEach((cv) => {
+    const d = porId[cv.dataset.id], x = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.45;
+    x.strokeStyle = "rgba(246,236,238,.18)"; x.setLineDash([4, 5]); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = "rgba(246,236,238,.22)"; x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); x.stroke();
+    x.strokeStyle = "rgba(242,163,182,.18)"; x.beginPath();
+    d.puntos.forEach(([v, a], i) => { const px = cx + v * r, py = cy - a * r; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    d.puntos.forEach(([v, a, col]) => { x.fillStyle = col; x.beginPath(); x.arc(cx + v * r, cy - a * r, 4.5, 0, Math.PI * 2); x.fill(); });
+    x.fillStyle = "rgba(246,236,238,.5)"; x.font = '600 14px "IBM Plex Mono", monospace';
+    x.fillText("TENSO", 10, 22); x.fillText("TRISTE", 10, H - 10); x.textAlign = "right"; x.fillText("EMOCIONADO", W - 10, 22); x.fillText("CALMADO", W - 10, H - 10);
+  });
+
+  // Círculo de Russell coloreado con el matiz emocional
+  (function () {
+    const cv = document.getElementById("c-circulo"), x = cv.getContext("2d"), W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = H * 0.44;
+    const img = x.createImageData(W, H);
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const v = (px - cx) / R, a = (cy - py) / R, rr = Math.hypot(v, a); if (rr > 1) continue;
+      const ang = (Math.atan2(a, v) * 180 / Math.PI + 360) % 360, e = (a + 1) / 2, ag = (v + 1) / 2;
+      const s = lim(.28 + .62 * e - .18 * (1 - ag), .12, .95) * Math.min(1, rr * 1.6 + .15), val = lim(.52 + .3 * ag + .12 * e, .35, 1);
+      const h = matiz(ang), C = val * s, X = C * (1 - Math.abs(((h / 60) % 2) - 1)), m = val - C;
+      const [r, g, b] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(h / 60) % 6];
+      const k = (py * W + px) * 4; img.data[k] = (r + m) * 255; img.data[k + 1] = (g + m) * 255; img.data[k + 2] = (b + m) * 255; img.data[k + 3] = 235;
+    }
+    x.putImageData(img, 0, 0);
+    x.strokeStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
+    x.font = '700 17px "IBM Plex Sans", sans-serif'; x.fillStyle = "#F6ECEE"; x.textAlign = "center";
+    Object.entries(PUNTOS_CAT).forEach(([k, [v, a]]) => { x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 6; x.fillText(CAT[k][0], cx + v * R, cy - a * R + 6); });
+    x.shadowBlur = 0; x.font = '600 13px "IBM Plex Mono", monospace'; x.fillStyle = "rgba(246,236,238,.7)";
+    x.fillText("valencia →", cx + R * .78, cy + 22); x.save(); x.translate(cx - 14, cy - R * .78); x.rotate(-Math.PI / 2); x.fillText("activación →", 0, 0); x.restore();
+  })();
+
+  // ---------------------------------------------------------------- teclado de Goertzel (compás real del «Gota de lluvia»)
+  (function () {
+    const ej = gota && gota.goertzel; if (!ej) return;
+    const cv = document.getElementById("g-teclado"), x = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const NEG = new Set([1, 3, 6, 8, 10]), midis = []; for (let m = 21; m <= 83; m++) midis.push(m);
+    const wb = W / midis.filter((m) => !NEG.has(m % 12)).length, altoT = 62, base = H - altoT - 4, centro = {};
+    let k = 0; for (const m of midis) { if (NEG.has(m % 12)) centro[m] = k * wb; else { centro[m] = (k + 0.5) * wb; k++; } }
+    const arm = new Set([ej.midi_bajo + 12, ej.midi_bajo + 19, ej.midi_bajo + 24]);
+    midis.forEach((m, i) => { const h = Math.max(2, (ej.notas[i] || 0) * (base - 10));
+      x.fillStyle = m === ej.midi_bajo ? "#7CE36B" : arm.has(m) ? "#E2A23B" : "#5B6A92";
+      const an = wb * (NEG.has(m % 12) ? 0.5 : 0.62); x.fillRect(centro[m] - an / 2, base - h, an, h); });
+    k = 0; for (const m of midis) { if (NEG.has(m % 12)) continue; x.fillStyle = m === ej.midi_bajo ? "#7CE36B" : "#F3EDE6"; x.fillRect(k * wb + 1, base + 4, wb - 2, altoT); k++; }
+    k = 0; for (const m of midis) { if (!NEG.has(m % 12)) { k++; continue; } x.fillStyle = m === ej.midi_bajo ? "#7CE36B" : "#1A1115"; x.fillRect(k * wb - wb * .3, base + 4, wb * .6, altoT * .6); }
+    document.getElementById("g-nota").textContent = ej.nota_bajo;
+    document.getElementById("g-hz").textContent = `(${(440 * Math.pow(2, (ej.midi_bajo - 69) / 12)).toFixed(1)} Hz)`;
+    document.getElementById("g-titulo").textContent = `Goertzel · compás ${ej.numero} del «Gota de lluvia» (${ej.acorde})`;
+  })();
+
+  // ---------------------------------------------------------------- animación: bocina de ferrofluido
+  const IDX = { ferro: 6, chladni: 7, anotado: 8 };
+  (function () {
+    const cv = document.getElementById("c-ferro"), x = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const hist = [];
+    function senal(t) {   // golpes de bajo con caída exponencial y una respiración lenta
+      const fase = (t * 1.3) % 1, golpe = Math.exp(-fase * 2.6) * (0.5 + 0.5 * Math.sin(t * 0.55) ** 2);
+      return Math.max(0, golpe * 0.85 + 0.12 * Math.sin(t * 9) * Math.exp(-fase * 3));
+    }
+    let suav = 0;
+    function cuadro(ms) {
+      requestAnimationFrame(cuadro);
+      if (!activa(IDX.ferro)) return;
+      const t = ms / 1000, s = senal(t); suav += (s - suav) * 0.25;
+      hist.push(s); if (hist.length > 220) hist.shift();
+      x.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = 330;
+      const g1 = x.createRadialGradient(cx, cy + 40, 20, cx, cy + 40, 330);
+      g1.addColorStop(0, "#3a2a30"); g1.addColorStop(1, "#120b0e");
+      x.fillStyle = g1; x.beginPath(); x.ellipse(cx, cy + 70, 330, 95, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = "rgba(242,163,182,.25)"; x.lineWidth = 2; x.stroke();
+      const charco = x.createRadialGradient(cx - 40, cy + 40, 10, cx, cy + 60, 230);
+      charco.addColorStop(0, "#2b2430"); charco.addColorStop(1, "#050306");
+      x.fillStyle = charco; x.beginPath(); x.ellipse(cx, cy + 62, 220 + 10 * suav, 58, 0, 0, Math.PI * 2); x.fill();
+      // la gota: un domo brillante que se aplana cuando nacen los picos
+      const domo = 70 * (1 - 0.6 * Math.min(1, suav * 1.4));
+      const gd = x.createRadialGradient(cx - 60, cy + 10 - domo * 0.5, 5, cx, cy + 40, 230);
+      gd.addColorStop(0, "#6e5f73"); gd.addColorStop(0.25, "#241c28"); gd.addColorStop(1, "#040203");
+      x.fillStyle = gd; x.beginPath(); x.ellipse(cx, cy + 58, 205, 40 + domo, 0, Math.PI, 0); x.ellipse(cx, cy + 58, 205, 30, 0, 0, Math.PI); x.fill();
+      // picos: aparecen por encima del umbral y crecen con la señal
+      const altura = Math.max(0, suav - 0.12) / 0.88;
+      const picos = [];
+      for (let fila = 0; fila < 4; fila++) {
+        const n = 7 + fila * 2, prof = fila / 3;
+        for (let i = 0; i < n; i++) {
+          const u = (i + 0.5) / n - 0.5, px = cx + u * (300 - fila * 40) * (1 + prof * 0.4), py = cy + 20 + prof * 70;
+          const centro = 1 - Math.abs(u) * 1.6;
+          picos.push({ px, py, h: (40 + 180 * centro) * altura * (0.75 + 0.25 * Math.sin(i * 2.3 + fila)) * (0.75 + prof * 0.35), w: 26 - fila * 2 });
+        }
+      }
+      picos.forEach((p) => {
+        const h = Math.max(4, p.h), w = p.w * (0.6 + 0.4 * (1 - altura));
+        const gr = x.createLinearGradient(p.px - w, 0, p.px + w, 0);
+        gr.addColorStop(0, "#050306"); gr.addColorStop(0.45, "#2e2633"); gr.addColorStop(0.55, "#7a6a80"); gr.addColorStop(1, "#050306");
+        x.fillStyle = gr; x.beginPath(); x.moveTo(p.px - w, p.py);
+        x.quadraticCurveTo(p.px - w * 0.2, p.py - h * 0.55, p.px, p.py - h); x.quadraticCurveTo(p.px + w * 0.2, p.py - h * 0.55, p.px + w, p.py);
+        x.closePath(); x.fill();
+        x.fillStyle = "rgba(242,163,182,.5)"; x.beginPath(); x.arc(p.px - w * 0.12, p.py - h * 0.72, 2, 0, Math.PI * 2); x.fill();
+      });
+      x.strokeStyle = "rgba(242,163,182,.8)"; x.lineWidth = 2.2; x.beginPath();
+      hist.forEach((v, i) => { const px = 40 + (i / 220) * (W - 80), py = H - 40 - v * 90; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+      x.strokeStyle = "rgba(240,192,72,.6)"; x.setLineDash([5, 6]); x.beginPath(); x.moveTo(40, H - 40 - 0.12 * 90); x.lineTo(W - 40, H - 40 - 0.12 * 90); x.stroke(); x.setLineDash([]);
+      x.fillStyle = "rgba(240,192,72,.85)"; x.font = '600 15px "IBM Plex Mono", monospace'; x.fillText("umbral", W - 110, H - 40 - 0.12 * 90 - 8);
+      document.getElementById("ferro-estado").textContent = altura > 0.05 ? `picos: ${Math.round(altura * 100)} %` : "gota en reposo";
+    }
+    requestAnimationFrame(cuadro);
+  })();
+
+  // ---------------------------------------------------------------- animación: semillas sobre una placa (figuras de Chladni)
+  (function () {
+    const cv = document.getElementById("c-chladni"), x = cv.getContext("2d"), W = cv.width;
+    const MODOS = [[1, 2, 220], [2, 3, 410], [1, 4, 560], [3, 4, 780], [2, 5, 930], [3, 5, 1150]];
+    const N = 2600, px = new Float32Array(N), py = new Float32Array(N);
+    for (let i = 0; i < N; i++) { px[i] = Math.random(); py[i] = Math.random(); }
+    let modo = 0, inicioModo = 0;
+    const u = (a, b, n, m) => Math.cos(n * Math.PI * a) * Math.cos(m * Math.PI * b) - Math.cos(m * Math.PI * a) * Math.cos(n * Math.PI * b);
+    function cuadro(ms) {
+      requestAnimationFrame(cuadro);
+      if (!activa(IDX.chladni)) { inicioModo = ms; return; }
+      if (ms - inicioModo > 6500) { modo = (modo + 1) % MODOS.length; inicioModo = ms; }
+      const [n, m, f] = MODOS[modo];
+      document.getElementById("chladni-modo").textContent = `frecuencia ≈ ${f} Hz · modo (${n}, ${m})`;
+      // cada semilla salta con fuerza proporcional a cuánto vibra la placa donde está
+      for (let i = 0; i < N; i++) {
+        const paso = 0.022 * Math.abs(u(px[i], py[i], n, m));
+        px[i] = lim(px[i] + (Math.random() - 0.5) * paso, 0.001, 0.999);
+        py[i] = lim(py[i] + (Math.random() - 0.5) * paso, 0.001, 0.999);
+      }
+      const g = x.createLinearGradient(0, 0, W, W); g.addColorStop(0, "#2a1a20"); g.addColorStop(1, "#140b10");
+      x.fillStyle = g; x.fillRect(0, 0, W, W);
+      x.strokeStyle = "rgba(242,163,182,.25)"; x.lineWidth = 3; x.strokeRect(6, 6, W - 12, W - 12);
+      x.fillStyle = "#F0D9A0";
+      for (let i = 0; i < N; i++) x.fillRect(12 + px[i] * (W - 24), 12 + py[i] * (W - 24), 2.4, 2.4);
+      x.fillStyle = "rgba(242,163,182,.9)"; x.beginPath(); x.arc(W / 2, W / 2, 7, 0, Math.PI * 2); x.fill();
+    }
+    requestAnimationFrame(cuadro);
+  })();
+
+  // ---------------------------------------------------------------- diagrama anotado del visual
+  (function () {
+    const cv = document.getElementById("c-anotado"), x = cv.getContext("2d");
+    x.scale(2, 2);
+    const CX = 500, CY = 190, R = 88, ANILLO = 150, L = 6, PUNTAS = 0.55, DEF = 0.32;
+    const pal = paleta(0.25, 0.45);
+    const NOTAS = [0.9, 0.15, 0.35, 0.1, 0.7, 0.2, 0.1, 0.85, 0.15, 0.3, 0.1, 0.45];
+    const colorNota = (i) => hsv(i * 30, 0.75, 0.95);
+    const ruido = (th, t, k) => Math.sin(th * 3 + t * 1.3 + k) * Math.sin(th * 5 - t * 0.9) * 0.5 + Math.sin(th * 7 + t * 0.6) * 0.25;
+    const radio = (th, t, escala, latido, k) => {
+      const filo = Math.pow(0.5 + 0.5 * Math.cos(L * th), 1 + 10 * PUNTAS);
+      return R * escala * (0.78 + 0.32 * filo * (0.4 + PUNTAS) + DEF * 0.33 * ruido(th, t, k)) * (1 + 0.12 * latido);
+    };
+    const part = [];
+    const pol = (th, r) => [CX + Math.cos(th) * r, CY + Math.sin(th) * r];
+    const ETQ = [
+      { n: 1, t: "Fondo y halo", s: "color de la emoción · estela larga en la calma", lado: "izq", ancla: [CX - 112, CY + 140] },
+      { n: 2, t: "Contorno deformado", s: "brillo del sonido y acorde ambiguo", lado: "izq", ancla: pol(Math.PI * 1.17, R * 0.86) },
+      { n: 3, t: "Capas de color", s: "primario + secundario (análogo o en choque)", lado: "izq", ancla: [CX - 22, CY + 12] },
+      { n: 4, t: "Puntas", s: "tensión: activación + valencia negativa", lado: "izq", ancla: pol(Math.PI * 2 / 3, R * 1.13) },
+      { n: 5, t: "Anillo cromático", s: "energía de las 12 notas (Goertzel)", lado: "der", ancla: pol(-Math.PI / 3, ANILLO) },
+      { n: 6, t: "Latido", s: "la forma crece en cada pulso detectado", lado: "der", ancla: pol(-Math.PI / 3 + 0.05, R * 1.12) },
+      { n: 7, t: "Lóbulos", s: "de 3 a 12 según energía y agrado", lado: "der", ancla: pol(0, R * 1.13) },
+      { n: 8, t: "Partículas", s: "ráfaga por ataque · color del bajo · caen si es triste", lado: "der", ancla: [CX + 150, CY + 105] },
+    ];
+    let html = "";
+    ["izq", "der"].forEach((lado) => ETQ.filter((e) => e.lado === lado).sort((a, b) => a.ancla[1] - b.ancla[1]).forEach((e, i) => {
+      const y = 28 + i * 88, x0 = lado === "izq" ? 10 : 712, ancho = 278;
+      const xl = lado === "izq" ? x0 + ancho : x0, yl = y + 26, codo = lado === "izq" ? xl + 30 : xl - 30;
+      html += `<path class="guia" d="M${xl} ${yl} H${codo} L${e.ancla[0]} ${e.ancla[1]}"/>`;
+      html += `<g class="etq"><rect x="${x0}" y="${y}" width="${ancho}" height="52" rx="9"/>
+        <text class="n" x="${x0 + 14}" y="${y + 23}">${e.n}</text><text class="t" x="${x0 + 34}" y="${y + 22}">${e.t}</text>
+        <text class="s" x="${x0 + 14}" y="${y + 41}">${e.s}</text></g>`;
+      html += `<circle class="ancla" cx="${e.ancla[0]}" cy="${e.ancla[1]}" r="4.5"/>`;
+    }));
+    document.getElementById("svg-anotado").innerHTML = html;
+
+    function dibujar(t) {
+      const fasePulso = (t * 1.5) % 1, latido = Math.exp(-fasePulso * 6);
+      x.clearRect(0, 0, 1000, 380);
+      const halo = x.createRadialGradient(CX, CY, 20, CX, CY, 330);
+      halo.addColorStop(0, alfa(pal.primario, 0.35)); halo.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = halo; x.fillRect(0, 0, 1000, 380);
+      for (let i = 0; i < 12; i++) {
+        const a0 = -Math.PI / 2 + i * Math.PI / 6 + 0.04, a1 = a0 + Math.PI / 6 - 0.08, e = NOTAS[i] * (0.8 + 0.2 * Math.sin(t * 2 + i));
+        x.strokeStyle = alfa(colorNota(i), 0.2 + 0.75 * e); x.lineWidth = 2 + 9 * e;
+        x.beginPath(); x.arc(CX, CY, ANILLO, a0, a1); x.stroke();
+      }
+      [[1, 0.35], [0.66, 0.6], [0.33, 0.85]].forEach(([esc, al], k) => {
+        x.beginPath();
+        for (let j = 0; j <= 240; j++) { const th = j / 240 * Math.PI * 2, r = radio(th, t, esc, latido, k); j ? x.lineTo(CX + Math.cos(th) * r, CY + Math.sin(th) * r) : x.moveTo(CX + Math.cos(th) * r, CY + Math.sin(th) * r); }
+        x.closePath();
+        x.fillStyle = alfa(k === 0 ? pal.secundario : pal.primario, al); x.fill();
+        x.strokeStyle = k === 2 ? "rgba(255,245,235,.85)" : "rgba(255,245,235,.25)"; x.lineWidth = k === 2 ? 1.6 : 1; x.stroke();
+      });
+      if (fasePulso < 0.04 && (!part.ultimo || t - part.ultimo > 0.3)) {
+        part.ultimo = t;
+        for (let i = 0; i < 16; i++) { const th = Math.random() * Math.PI * 2, v = 1.4 + Math.random() * 1.8;
+          part.push({ x: CX + Math.cos(th) * R, y: CY + Math.sin(th) * R, vx: Math.cos(th) * v, vy: Math.sin(th) * v, vida: 70, c: Math.random() < 0.6 ? colorNota(7) : "rgb(255,240,230)" }); }
+      }
+      for (let i = part.length - 1; i >= 0; i--) {
+        const p = part[i]; p.vx *= 0.97; p.vy = p.vy * 0.97 - 0.01; p.x += p.vx; p.y += p.vy; p.vida--;
+        if (p.vida <= 0) { part.splice(i, 1); continue; }
+        x.fillStyle = alfa(p.c, p.vida / 70); x.beginPath(); x.arc(p.x, p.y, 2.6, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = colorNota(7); [[650, 296], [662, 289], [640, 303]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 2.6, 0, Math.PI * 2); x.fill(); });
+    }
+    dibujar(0.3);
+    (function cuadro(ms) { requestAnimationFrame(cuadro); if (activa(IDX.anotado)) dibujar(ms / 1000); })(0);
+  })();
+
+  // ---------------------------------------------------------------- navegación
+  slides = [...document.querySelectorAll(".slide")];
+  const N = slides.length;
+  const dots = document.getElementById("dots");
+  slides.forEach((s, i) => { const b = document.createElement("button"); b.setAttribute("role", "tab");
+    b.setAttribute("aria-label", `Ir a ${s.getAttribute("aria-label")}`); b.onclick = () => go(i); dots.appendChild(b); });
+  let cur = -1;
+  function go(i) {
+    i = Math.max(0, Math.min(N - 1, i)); if (i === cur) return; cur = i;
+    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    [...dots.children].forEach((d, k) => { d.classList.toggle("on", k === i); d.setAttribute("aria-selected", k === i); });
+    document.getElementById("counter").textContent = `${i + 1} / ${N}`;
+    try { history.replaceState(null, "", location.search + `#diapositiva-${i + 1}`); } catch (e) {}
+    if (escena) escena.aplicar(i);
+  }
+  document.getElementById("next").onclick = () => go(cur + 1);
+  document.getElementById("prev").onclick = () => go(cur - 1);
+  document.getElementById("fs").onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); };
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+    else if (e.key === "Home") go(0); else if (e.key === "End") go(N - 1);
+    else if (e.key.toLowerCase() === "f") document.getElementById("fs").click();
+  });
+  let tx = null;
+  addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); tx = null; });
+
+  // ---------------------------------------------------------------- escena 3D (Three.js)
+  let escena = null;
+  try { if (window.THREE) escena = crearEscena(); } catch (e) { console.warn("Sin WebGL", e); escena = null; }
+  const h = parseInt((location.hash.match(/\d+/) || [1])[0], 10);
+  go(h - 1);
+
+  function crearEscena() {
+    const canvas = document.getElementById("gl");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 100);
+    camera.position.set(0, 0.25, 9); camera.lookAt(0, 0, 0);
+    scene.add(new THREE.HemisphereLight(0xffe3ea, 0x120b0e, 0.75));
+    const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-3, 4, 6); scene.add(key);
+    const rim = new THREE.PointLight(0xc2185b, 1.2, 18); rim.position.set(4, 3, -4); scene.add(rim);
+    const fill = new THREE.PointLight(0xf2a3b6, 0.4, 14); fill.position.set(2, -2, 5); scene.add(fill);
+
+    // Escultura emocional (esfera deformada con lóbulos y puntas, como el visual de la app)
+    const geo = new THREE.SphereGeometry(1, 128, 96);
+    const base = geo.attributes.position.array.slice();
+    const mat = new THREE.MeshStandardMaterial({ color: 0x5cc6a8, roughness: 0.35, metalness: 0.15 });
+    const escultura = new THREE.Mesh(geo, mat);
+    escultura.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.05 })));
+    scene.add(escultura);
+    const anillo = new THREE.Group();
+    for (let i = 0; i < 12; i++) {
+      const seg = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.028, 8, 32, Math.PI * 2 / 12 - 0.06),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(i / 12, 0.75, 0.6), transparent: true, opacity: 0.8 }));
+      seg.rotation.z = i * Math.PI * 2 / 12; anillo.add(seg);
+    }
+    escultura.add(anillo);
+    const NP = 700, pos = new Float32Array(NP * 3), vel = [];
+    for (let i = 0; i < NP; i++) { const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), r = 1.3 + Math.random() * 2.2;
+      pos.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)], i * 3); vel.push(0.2 + Math.random()); }
+    const pgeo = new THREE.BufferGeometry(); pgeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const puntos = new THREE.Points(pgeo, new THREE.PointsMaterial({ color: 0xf2a3b6, size: 0.035, transparent: true, opacity: 0.8 }));
+    escultura.add(puntos);
+
+    // Pantallas con capturas reales de la app
+    const cargador = new THREE.TextureLoader(), texturas = {};
+    ["app_gota", "app_revolucionario", "app_preludio4", "app_vals"].forEach((n) => {
+      const src = (window.IMAGENES && window.IMAGENES[n]) || `img/${n}.png`;   // incrustadas: funcionan con doble clic (file://)
+      const t = cargador.load(src); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; texturas[n] = t;
+    });
+    function crearPantalla() {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(1.64, 1.04, 0.05), new THREE.MeshStandardMaterial({ color: 0x2a1d22, roughness: 0.4, metalness: 0.6 })));
+      const vidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      vidrio.position.z = 0.03; g.add(vidrio); g.userData.vidrio = vidrio; scene.add(g); return g;
+    }
+    const pantA = crearPantalla(), pantB = crearPantalla(), pantC = crearPantalla();
+
+    const E = (p, s, color, puntas, lobulos, vel) => ({ p, s, color, puntas, lobulos, vel });
+    const P = (p, r, s, tex) => ({ p, r, s, tex });
+    const OFF = (color) => E([3.2, -6.2, 0], 0.5, color, 0.2, 5, 0.4);   // fuera de escena en diapositivas con tablas o dibujos
+    const ESC = [
+      /* 0  intro       */ { e: E([-5.3, 2.75, -6], 0.8, "#B3123F", 0.25, 5, 0.6) },
+      /* 1  portada     */ { e: E([2.6, 1.35, -1.8], 0.6, "#5CC6A8", 0.1, 6, 0.4), a: P([2.5, -0.45, 0.6], [0.06, -0.38, 0.03], 1.5, "app_gota") },
+      /* 2  qué hace    */ { e: E([2.35, 0, 0], 1.0, "#F0A04B", 0.35, 7, 0.8) },
+      /* 3  goertzel    */ { e: OFF("#7084C4") },
+      /* 4  compases    */ { e: OFF("#F0A04B") },
+      /* 5  emoción     */ { e: OFF("#E0574F") },
+      /* 6  ferrofluido */ { e: OFF("#1A1115") },
+      /* 7  semillas    */ { e: OFF("#E8CF5A") },
+      /* 8  anotado     */ { e: OFF("#E8CF5A") },
+      /* 9  color       */ { e: OFF("#5CC6A8") },
+      /* 10 arquitectura*/ { e: OFF("#B3123F") },
+      /* 11 plan        */ { e: OFF("#5CC6A8") },
+      /* 12 realizador  */ { e: OFF("#7084C4") },
+      /* 13 ideal/real  */ { e: OFF("#E0574F") },
+      /* 14 validación  */ { e: OFF("#8FD6A6") },
+      /* 15 resultados  */ { e: OFF("#F0A04B") },
+      /* 16 mapas       */ { e: OFF("#E8CF5A") },
+      /* 17 demo        */ { e: OFF("#5CC6A8"), a: P([1.35, 0.55, 0.3], [0.04, -0.22, 0.03], 1.6, "app_revolucionario"),
+                             b: P([3.05, 0.8, -1.1], [0.04, -0.45, -0.02], 1.5, "app_vals"), c: P([1.0, -1.42, 1.0], [-0.05, -0.18, 0.02], 0.85, "app_preludio4") },
+      /* 18 conclusiones*/ { e: OFF("#B3123F") },
+      /* 19 referencias */ { e: OFF("#7084C4") },
+    ];
+    const FUERA = { p: [3, -5.5, 0], r: [0.4, -0.6, 0] };
+    const pantallas = [pantA, pantB, pantC];
+    const estado = new Map(pantallas.map((q) => [q, { p: [...FUERA.p], r: [...FUERA.r], s: 0.7 }]));
+    const objetivo = new Map(pantallas.map((q) => [q, { p: [...FUERA.p], r: [...FUERA.r], s: 0.7 }]));
+    let objE = ESC[0].e;
+    const estE = { p: [...ESC[0].e.p], s: ESC[0].e.s, puntas: 0.2, lobulos: 5, vel: 0.5 }, colorActual = new THREE.Color("#B3123F");
+
+    function aplicar(i) {
+      const sc = ESC[i] || ESC[0]; objE = sc.e;
+      [[pantA, sc.a], [pantB, sc.b], [pantC, sc.c]].forEach(([q, pose]) => {
+        const o = objetivo.get(q);
+        if (pose) { o.p = pose.p; o.r = pose.r; o.s = pose.s; const v = q.userData.vidrio; v.material.map = texturas[pose.tex]; v.material.needsUpdate = true; }
+        else { o.p = FUERA.p; o.r = FUERA.r; o.s = 0.7; }
+      });
+    }
+    function tam() { const r = canvas.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+    addEventListener("resize", tam); tam();
+    const reloj3d = new THREE.Clock();
+    const QUIETO = new URLSearchParams(location.search).has("quieto");   // solo para revisar poses sin transición
+    const lerp = (a, b, t) => a + (b - a) * t;
+    function cuadro() {
+      const dt = Math.min(0.05, reloj3d.getDelta()), t = reloj3d.elapsedTime, k = QUIETO ? 1 : 1 - Math.pow(0.02, dt);
+      for (let j = 0; j < 3; j++) estE.p[j] = lerp(estE.p[j], objE.p[j], k);
+      estE.s = lerp(estE.s, objE.s, k);
+      estE.puntas = lerp(estE.puntas, objE.puntas, k); estE.lobulos = lerp(estE.lobulos, objE.lobulos, k * 0.5); estE.vel = lerp(estE.vel, objE.vel, k);
+      colorActual.lerp(new THREE.Color(objE.color), k); mat.color.copy(colorActual); mat.emissive.copy(colorActual).multiplyScalar(0.18);
+      puntos.material.color.copy(colorActual).lerp(new THREE.Color(0xffffff), 0.4);
+      escultura.position.set(...estE.p); escultura.scale.setScalar(estE.s);
+      escultura.rotation.y += dt * 0.25 * estE.vel; escultura.rotation.x = Math.sin(t * 0.2) * 0.25;
+      anillo.rotation.z += dt * 0.1 * estE.vel; anillo.rotation.x = Math.PI / 2.3;
+      if (estE.p[1] > -5) {   // no se deforma mientras está fuera de escena
+        const arr = geo.attributes.position.array, L = estE.lobulos, filo = 1 + 9 * estE.puntas, latido = 1 + 0.04 * Math.sin(t * 2.4 * estE.vel);
+        for (let v = 0; v < arr.length; v += 3) {
+          const x = base[v], y = base[v + 1], z = base[v + 2];
+          const th = Math.atan2(z, x), ph = Math.acos(Math.max(-1, Math.min(1, y)));
+          const lob = 0.5 + 0.5 * Math.cos(L * th + 1.7 * Math.cos(ph * 3 + t * 0.4) + t * 0.3 * estE.vel);
+          const ruido = Math.sin(x * 3.1 + t * 0.9) * Math.sin(y * 2.7 - t * 0.7) * Math.sin(z * 3.3 + t * 0.5);
+          const r = (0.86 + 0.26 * Math.pow(lob, filo) * Math.sin(ph) + 0.07 * ruido) * latido;
+          arr[v] = x * r; arr[v + 1] = y * r; arr[v + 2] = z * r;
+        }
+        geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+      }
+      const pa = pgeo.attributes.position.array;
+      for (let i = 0; i < NP; i++) { const y = pa[i * 3 + 1] + dt * 0.12 * vel[i] * estE.vel; pa[i * 3 + 1] = y > 3 ? -3 : y; }
+      pgeo.attributes.position.needsUpdate = true;
+      estado.forEach((e, q) => {
+        const o = objetivo.get(q);
+        for (let j = 0; j < 3; j++) { e.p[j] = lerp(e.p[j], o.p[j], k); e.r[j] = lerp(e.r[j], o.r[j], k); }
+        e.s = lerp(e.s, o.s, k);
+        q.position.set(e.p[0], e.p[1] + Math.sin(t * 0.8 + e.p[0]) * 0.03, e.p[2]); q.rotation.set(...e.r); q.scale.setScalar(e.s);
+      });
+      renderer.render(scene, camera);
+      requestAnimationFrame(cuadro);
+    }
+    requestAnimationFrame(cuadro);
+    return { aplicar };
+  }
+})();
+</script>
+</body>
+</html>
