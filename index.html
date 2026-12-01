@@ -166,6 +166,13 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
 .top-right { position: absolute; z-index: 5; top: 2.4cqh; right: 2.4cqw; display: flex; gap: .8cqw; }
 :focus-visible { outline: 2px solid var(--rosa); outline-offset: 3px; }
 .hint { font: 500 .95cqw/1 var(--f-mono); color: var(--ink-soft); opacity: .7; }
+/* guía para los presentadores: quién expone cada diapositiva */
+.presenta { position: absolute; z-index: 6; top: 2.4cqh; right: 7.4cqw; display: flex; align-items: center; gap: .7cqw; height: 3.6cqw; min-height: 30px;
+  padding: 0 1.3cqw 0 1cqw; border-radius: 999px; border: 1px solid var(--line); background: rgba(18, 11, 14, .82); backdrop-filter: blur(6px);
+  font: 600 1.15cqw/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); pointer-events: none; }
+.presenta b { font: 800 1.45cqw/1 var(--f-display); font-stretch: 110%; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.presenta i { width: 1cqw; height: 1cqw; min-width: 9px; min-height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 1cqw var(--c); }
+.captura .hud, .captura .top-right, .captura .hint, .captura .presenta { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .slide { transition: opacity .2s; transform: none; } .diagram .flow { animation: none; } }
 </style>
 </head>
@@ -486,7 +493,7 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
       <h2>Cada pieza deja una <em>huella</em> en el mapa</h2>
       <p class="lead" style="max-width:30cqw">Un punto por compás, con el color que le asignó el motor visual. Abajo, la paleta del bajo compás por compás.</p>
     </div>
-    <div class="mapas" id="mapas" style="position:absolute;left:39cqw;top:7cqh;width:56cqw"></div>
+    <div class="mapas" id="mapas" style="position:absolute;left:39cqw;top:11cqh;width:56cqw"></div>
   </section>
 
   <!-- 17 Demo -->
@@ -554,6 +561,7 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
     <button class="navbtn" id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     <button class="navbtn" id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   </div>
+  <div class="presenta" id="presenta" aria-live="polite"><i></i><span>Presenta</span><b id="presenta-nombre"></b></div>
   <div class="top-right"><button class="navbtn" id="fs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
 </div>
 
@@ -572,6 +580,9 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
   const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
   let slides = [];
   const activa = (i) => slides[i] && slides[i].classList.contains("active");
+  // ?captura: para exportar a PDF/PowerPoint (sin botones y con las animaciones ya formadas)
+  const CAPTURA = new URLSearchParams(location.search).has("captura");
+  if (CAPTURA) document.getElementById("stage").classList.add("captura");
 
   // ---------------------------------------------------------------- color: mismas fórmulas que motor/sintesis.py
   const ANCLAS = [[0, 52], [45, 32], [90, 8], [135, 345], [180, 268], [225, 228], [270, 205], [315, 168], [360, 52]];
@@ -691,7 +702,8 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
     function cuadro(ms) {
       requestAnimationFrame(cuadro);
       if (!activa(IDX.ferro)) return;
-      const t = ms / 1000, s = senal(t); suav += (s - suav) * 0.25;
+      const t = CAPTURA ? 0.02 : ms / 1000, s = senal(t); suav = CAPTURA ? 0.85 : suav + (s - suav) * 0.25;
+      if (CAPTURA && hist.length < 220) { for (let k = 0; k < 220; k++) hist.push(senal(k / 60)); }
       hist.push(s); if (hist.length > 220) hist.shift();
       x.clearRect(0, 0, W, H);
       const cx = W / 2, cy = 330;
@@ -747,11 +759,13 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
     function cuadro(ms) {
       requestAnimationFrame(cuadro);
       if (!activa(IDX.chladni)) { inicioModo = ms; return; }
-      if (ms - inicioModo > 6500) { modo = (modo + 1) % MODOS.length; inicioModo = ms; }
+      if (CAPTURA) { inicioModo = ms; modo = 3; }
+      else if (ms - inicioModo > 6500) { modo = (modo + 1) % MODOS.length; inicioModo = ms; }
+      const repeticiones = CAPTURA && !cuadro.listo ? 1500 : 1; cuadro.listo = CAPTURA;
       const [n, m, f] = MODOS[modo];
       document.getElementById("chladni-modo").textContent = `frecuencia ≈ ${f} Hz · modo (${n}, ${m})`;
       // cada semilla salta con fuerza proporcional a cuánto vibra la placa donde está
-      for (let i = 0; i < N; i++) {
+      for (let r = 0; r < repeticiones; r++) for (let i = 0; i < N; i++) {
         const paso = 0.022 * Math.abs(u(px[i], py[i], n, m));
         px[i] = lim(px[i] + (Math.random() - 0.5) * paso, 0.001, 0.999);
         py[i] = lim(py[i] + (Math.random() - 0.5) * paso, 0.001, 0.999);
@@ -843,12 +857,19 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
   const dots = document.getElementById("dots");
   slides.forEach((s, i) => { const b = document.createElement("button"); b.setAttribute("role", "tab");
     b.setAttribute("aria-label", `Ir a ${s.getAttribute("aria-label")}`); b.onclick = () => go(i); dots.appendChild(b); });
+  // Quién expone cada diapositiva (guía para el equipo)
+  const PRESENTA = ["Manzano", "Bris", "Manzano", "Bris", "Manzano", "Bris", "Bris", "Manzano", "Manzano", "Bris",
+    "Bris", "Manzano", "Manzano", "Bris", "Bris", "Manzano", "Bris", "Manzano", "Ambos", "Ambos"];
+  const COLOR_PRESENTA = { Manzano: "#F2A3B6", Bris: "#F0C048", Ambos: "#8FD6A6" };
   let cur = -1;
   function go(i) {
     i = Math.max(0, Math.min(N - 1, i)); if (i === cur) return; cur = i;
     slides.forEach((s, k) => s.classList.toggle("active", k === i));
     [...dots.children].forEach((d, k) => { d.classList.toggle("on", k === i); d.setAttribute("aria-selected", k === i); });
     document.getElementById("counter").textContent = `${i + 1} / ${N}`;
+    const quien = PRESENTA[i] || "Ambos";
+    document.getElementById("presenta-nombre").textContent = quien;
+    document.getElementById("presenta").style.setProperty("--c", COLOR_PRESENTA[quien]);
     try { history.replaceState(null, "", location.search + `#diapositiva-${i + 1}`); } catch (e) {}
     if (escena) escena.aplicar(i);
   }
@@ -963,7 +984,7 @@ table.t i { display: inline-block; width: .8cqw; height: .8cqw; border-radius: 5
     function tam() { const r = canvas.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
     addEventListener("resize", tam); tam();
     const reloj3d = new THREE.Clock();
-    const QUIETO = new URLSearchParams(location.search).has("quieto");   // solo para revisar poses sin transición
+    const QUIETO = CAPTURA || new URLSearchParams(location.search).has("quieto");   // solo para revisar poses sin transición
     const lerp = (a, b, t) => a + (b - a) * t;
     function cuadro() {
       const dt = Math.min(0.05, reloj3d.getDelta()), t = reloj3d.elapsedTime, k = QUIETO ? 1 : 1 - Math.pow(0.02, dt);
